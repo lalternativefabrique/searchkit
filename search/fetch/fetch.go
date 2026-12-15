@@ -191,6 +191,7 @@ func extract(body io.Reader, page *url.URL) (out *Page) {
 	}
 	out.Links = collectLinks(doc, page)
 	out.Title = documentTitle(doc)
+	out.OpenGraph = pageMeta(doc, page)
 
 	whole := bodyOf(doc)
 	pruneBoilerplate(whole)
