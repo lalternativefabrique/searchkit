@@ -121,3 +121,22 @@ func TestMergeFlagsPartialOnError(t *testing.T) {
 		t.Errorf("got %v, want the surviving result", res.Results)
 	}
 }
+
+func TestFuseCountsOnePageUnderEveryAddressOnce(t *testing.T) {
+	own := []Result{
+		{Title: "Oneness Records", URL: "http://1ness.fr/"},
+		{Title: "Oneness Records", URL: "https://1ness.fr"},
+	}
+	engines := []Result{
+		{Title: "Oneness Records", URL: "https://www.1ness.fr/", Description: "Disquaire à Nantes", Thumbnail: "https://1ness.fr/logo.png"},
+		{Title: "Kanaga Records", URL: "https://kanaga-records.com/"},
+	}
+	got := fuseByRank([][]Result{own, engines}, 10)
+	if len(got) != 2 {
+		t.Fatalf("got %d results, want 2: %+v", len(got), got)
+	}
+	first := got[0]
+	if first.URL != "https://1ness.fr" || first.Description != "Disquaire à Nantes" || first.Thumbnail != "https://1ness.fr/logo.png" {
+		t.Fatalf("first = %+v, want the https address with the engines' description and thumbnail", first)
+	}
+}

@@ -2,7 +2,9 @@ package search
 
 import (
 	"context"
+	"net/url"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -84,7 +86,9 @@ func Merge(ctx context.Context, providers []Provider, q Query, deadline time.Dur
 }
 
 // fuseByRank reads lists in provider priority order (index 0 first), so a
-// URL several providers return keeps the fields of the highest-priority one,
+// URL several providers return keeps the fields of the highest-priority one
+// and takes the others' only where it has none. One page under http and
+// https, with or without www or a trailing slash, counts once,
 // and equal scores rank by that provider's priority, then by URL: the same
 // inputs give the same output whichever provider answered first.
 func fuseByRank(lists [][]Result, limit int) []Result {
@@ -95,12 +99,15 @@ func fuseByRank(lists [][]Result, limit int) []Result {
 
 	for p, list := range lists {
 		for rank, r := range list {
-			if _, known := best[r.URL]; !known {
-				best[r.URL] = r
-				priority[r.URL] = p
-				order = append(order, r.URL)
+			k := sameURL(r.URL)
+			if kept, known := best[k]; !known {
+				best[k] = r
+				priority[k] = p
+				order = append(order, k)
+			} else {
+				best[k] = fillGaps(kept, r)
 			}
-			scores[r.URL] += 1.0 / (rrfK + float64(rank+1))
+			scores[k] += 1.0 / (rrfK + float64(rank+1))
 		}
 	}
 
@@ -125,4 +132,36 @@ func fuseByRank(lists [][]Result, limit int) []Result {
 		fused = append(fused, r)
 	}
 	return fused
+}
+
+// sameURL is the key under which two addresses of one page meet: scheme,
+// a leading www., a trailing slash and the fragment do not tell pages apart.
+func sameURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+	path := strings.TrimSuffix(u.EscapedPath(), "/")
+	key := host + path
+	if u.RawQuery != "" {
+		key += "?" + u.RawQuery
+	}
+	return key
+}
+
+func fillGaps(kept, other Result) Result {
+	if strings.HasPrefix(kept.URL, "http://") && strings.HasPrefix(other.URL, "https://") {
+		kept.URL = other.URL
+	}
+	if kept.Description == "" {
+		kept.Description = other.Description
+	}
+	if kept.Thumbnail == "" {
+		kept.Thumbnail = other.Thumbnail
+	}
+	if kept.OpenGraph == nil {
+		kept.OpenGraph = other.OpenGraph
+	}
+	return kept
 }
