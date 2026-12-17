@@ -47,6 +47,9 @@ type Page struct {
 
 	OpenGraph *search.OpenGraph
 	Favicon   string
+	// Images are the pictures of the page's content, navigation and
+	// page chrome left out.
+	Images []Image
 }
 
 // FetchStatic downloads url and extracts its main text via readability. It
@@ -195,6 +198,7 @@ func extract(body io.Reader, page *url.URL) (out *Page) {
 
 	whole := bodyOf(doc)
 	pruneBoilerplate(whole)
+	out.Images = collectImages(whole, page)
 	wholeRunes := textRunes(whole)
 
 	forReadability, err := html.Parse(bytes.NewReader(raw))
