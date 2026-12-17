@@ -93,3 +93,11 @@ func TestSearchSendsAcademicCategory(t *testing.T) {
 		t.Errorf("categories = %q, want %q", got, "scientific publications")
 	}
 }
+
+func TestImageResolutionBecomesTheResultSize(t *testing.T) {
+	for in, want := range map[string][2]int{"1920 x 1080": {1920, 1080}, "800×600": {800, 600}, "": {0, 0}, "big": {0, 0}} {
+		if w, h := parseResolution(in); w != want[0] || h != want[1] {
+			t.Errorf("parseResolution(%q) = %d, %d, want %v", in, w, h, want)
+		}
+	}
+}
