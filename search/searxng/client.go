@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lalternativefabrique/searchkit/search"
@@ -26,6 +28,7 @@ type result struct {
 	Engine        string          `json:"engine"`
 	Thumbnail     string          `json:"thumbnail"`
 	ImgSrc        string          `json:"img_src"`
+	Resolution    string          `json:"resolution"`
 	PublishedDate string          `json:"publishedDate"`
 	Length        json.RawMessage `json:"length"`
 	Author        string          `json:"author"`
@@ -131,7 +134,10 @@ func toResult(r result, category search.Category) search.Result {
 	if thumbnail == "" {
 		thumbnail = r.ImgSrc
 	}
+	w, h := parseResolution(r.Resolution)
 	return search.Result{
+		Width:       w,
+		Height:      h,
 		Title:       r.Title,
 		URL:         r.URL,
 		Description: r.Content,
@@ -164,4 +170,19 @@ func parseLength(raw json.RawMessage) string {
 		return fmt.Sprintf("%d:%02d", secs/60, secs%60)
 	}
 	return ""
+}
+
+// parseResolution reads SearxNG's "1920 x 1080" (spaces optional, or "×").
+func parseResolution(s string) (int, int) {
+	s = strings.NewReplacer("×", "x", " ", "").Replace(strings.ToLower(s))
+	ws, hs, ok := strings.Cut(s, "x")
+	if !ok {
+		return 0, 0
+	}
+	w, errW := strconv.Atoi(ws)
+	h, errH := strconv.Atoi(hs)
+	if errW != nil || errH != nil || w <= 0 || h <= 0 {
+		return 0, 0
+	}
+	return w, h
 }

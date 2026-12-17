@@ -56,6 +56,11 @@ type Result struct {
 
 	OpenGraph *OpenGraph
 	Favicon   string
+
+	// Width and Height are the picture's pixel size, for an image result
+	// whose provider knows it; zero otherwise.
+	Width  int
+	Height int
 }
 
 // Response is the result of one query.
@@ -66,6 +71,9 @@ type Response struct {
 	// deadline, so the caller can tell "nothing matched" from "some backends
 	// never answered".
 	Partial bool
+	// More reports that a later page holds more results, for a provider
+	// that knows.
+	More bool
 }
 
 // DetectSourceType classifies a result URL into "youtube", "podcast" or
