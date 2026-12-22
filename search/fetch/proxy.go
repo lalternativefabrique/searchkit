@@ -143,7 +143,7 @@ func (d *directClient) get() *http.Client {
 // resolves the target on its own network.
 func httpClient(timeout time.Duration, viaProxy bool) *http.Client {
 	if u := proxy.get(); u != nil && viaProxy {
-		return &http.Client{Timeout: timeout, Transport: &http.Transport{Proxy: http.ProxyURL(u)}}
+		return &http.Client{Timeout: timeout, Transport: &http.Transport{Proxy: http.ProxyURL(u), DisableKeepAlives: true}}
 	}
 	return direct.get()
 }
